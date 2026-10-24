@@ -27,7 +27,7 @@ def ensure_index():
     if settings.pinecone_index_name not in names:
         pc.create_index(
             name=settings.pinecone_index_name,
-            dimension=1536,
+            dimension=EMBEDDING_DIMENSIONS.get(settings.embedding_model, 1536),
             metric="cosine",
             spec=ServerlessSpec(cloud="aws", region="us-east-1"),
         )
