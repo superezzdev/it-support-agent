@@ -1,0 +1,22 @@
+from typing import Literal
+from langchain_openai import ChatOpenAI
+from langgraph.graph import StateGraph, START, END
+from app.core.config import get_settings
+from app.rag.state import AgentState, RouteDecision
+from app.rag.vectorstore import get_retriever
+
+settings = get_settings()
+
+
+def llm():
+    return ChatOpenAI(model=settings.openai_model, temperature=0, api_key=settings.openai_api_key)
+
+
+def route_question(state: AgentState):
+    decision = llm().with_structured_output(RouteDecision).invoke(state["question"])
+    return {"source_used": decision.route}
+
+
+def retrieve_kb(state: AgentState):
+    docs = get_retriever().invoke(state["current_query"])
+    return {"kb_docs": docs}
