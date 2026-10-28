@@ -20,3 +20,9 @@ def route_question(state: AgentState):
 def retrieve_kb(state: AgentState):
     docs = get_retriever().invoke(state["current_query"])
     return {"kb_docs": docs}
+
+
+def generate_from_kb(state: AgentState):
+    context = "\n\n".join(d.page_content for d in state["kb_docs"])
+    answer = llm().invoke(f"Answer from KB:\n{context}\n\nQuestion: {state['question']}").content
+    return {"answer": answer, "source_used": "private_kb"}
