@@ -27,4 +27,4 @@ def generate_from_kb(state: AgentState):
     answer = llm().invoke(f"Answer from KB:\n{context}\n\nQuestion: {state['question']}").content
     return {"answer": answer, "source_used": "private_kb"}
 
-# web fallback and grading stage
+# complete LangGraph wiring
