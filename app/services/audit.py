@@ -7,7 +7,7 @@ settings = get_settings()
 
 
 def init_db() -> None:
-    con = sqlite3.connect(settings.audit_db_path)
+    con = sqlite3.connect(settings.audit_db_path, timeout=10.0)
     con.execute(
         """CREATE TABLE IF NOT EXISTS query_audit (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -22,7 +22,7 @@ def init_db() -> None:
 
 
 def write_audit(question: str, source_used: str, trace: list[str]) -> None:
-    con = sqlite3.connect(settings.audit_db_path)
+    con = sqlite3.connect(settings.audit_db_path, timeout=10.0)
     con.execute(
         "INSERT INTO query_audit(created_at, question, source_used, trace_json) VALUES (?, ?, ?, ?)",
         (datetime.now(timezone.utc).isoformat(), question, source_used, json.dumps(trace)),
