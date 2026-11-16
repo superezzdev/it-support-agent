@@ -60,7 +60,28 @@
       </section>
     </main>
 
+    <aside class="trace-panel">
+      <h2>Agent Trace</h2>
+      <p class="muted">Watch LangGraph decisions while the request runs.</p>
+      <div id="trace" class="trace-list"><div class="empty">No request yet.</div></div>
+      <div class="source-box">
+        <span>Final Source</span>
+        <strong id="sourceUsed">—</strong>
+      </div>
+    </aside>
   </div>
+
+  <div id="uploadModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head"><h2>Ingest Company Document</h2><button id="closeUpload">×</button></div>
+      <p class="muted">Upload PDF, TXT, Markdown, or DOCX. The document is chunked, embedded, and indexed into Pinecone.</p>
+      <input id="adminKey" type="password" placeholder="Admin API key" />
+      <input id="fileInput" type="file" accept=".pdf,.txt,.md,.docx" />
+      <button id="uploadBtn" class="send-btn full">Index Document</button>
+      <div id="uploadStatus" class="upload-status"></div>
+    </div>
+  </div>
+
   <script src="/static/js/app.js"></script>
 </body>
 </html>
