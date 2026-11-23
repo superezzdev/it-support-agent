@@ -26,3 +26,5 @@ async function askAgent(q){
   addMessage('user',q); question.value=''; renderTrace(['Running LangGraph workflow...']); sourceUsed.textContent='Running';
   const btn=form.querySelector('button'); btn.disabled=true;
   try{
+
+// trace rendering wired
