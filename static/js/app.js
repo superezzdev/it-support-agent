@@ -16,7 +16,7 @@ function safeUrl(raw=''){
 function formatText(s=''){return escapeHtml(s).replace(/\n/g,'<br>');}
 function addMessage(role, text, source='', citations=[]){
   const wrap=document.createElement('div'); wrap.className=`message ${role}`;
-  const avatarLabel='AI';
+  const avatarLabel=role==='user'?'You':'AI';
   const citeHtml=citations.length?`<div class="citations"><strong>Sources</strong><br>${citations.map(c=>{const href=safeUrl(c.url||''); return href?`<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(c.title||href)}</a>`:escapeHtml(c.title||'');}).join('<br>')}</div>`:'';
   wrap.innerHTML=`<div class="avatar">${avatarLabel}</div><div class="bubble">${formatText(text)}${source?`<div class="answer-source">Source: ${escapeHtml(source)}</div>`:''}${citeHtml}</div>`;
   chat.appendChild(wrap); chat.scrollTop=chat.scrollHeight;
