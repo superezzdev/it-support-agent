@@ -133,6 +133,92 @@ class ConfigValidationTests(unittest.TestCase):
             gemini_api_key="",
             pinecone_api_key="",
             tavily_api_key="",
+            admin_api_key="change-me",
+        )
+        errors, warnings = validate_runtime_settings(cfg)
+        self.assertIn("GEMINI_API_KEY is missing", errors)
+        self.assertIn("PINECONE_API_KEY is missing", errors)
+        self.assertTrue(any("ADMIN_API_KEY" in e for e in errors))
+        self.assertTrue(any("TAVILY_API_KEY" in w for w in warnings))
 
-if __name__ == '__main__':
+    def test_production_valid_configuration(self):
+        cfg = Settings(
+            app_env="production",
+            gemini_api_key="AIza-test",
+            pinecone_api_key="pc-test",
+            tavily_api_key="tvly-test",
+            admin_api_key="a-very-strong-random-key",
+        )
+        errors, warnings = validate_runtime_settings(cfg)
+        self.assertEqual(errors, [])
+        self.assertEqual(warnings, [])
+
+
+class VectorStoreSafetyTests(unittest.TestCase):
+    def test_dimension_mismatch_raises_without_deleting_index(self):
+        fake_pc = MagicMock()
+        fake_pc.list_indexes.return_value = [{"name": "fde-it-support-rag"}]
+        fake_pc.describe_index.return_value = {"dimension": 384}
+
+        with (
+            patch.object(vectorstore, "Pinecone", return_value=fake_pc),
+            patch.object(vectorstore, "settings", Settings(pinecone_api_key="pc-test", embedding_model="gemini-embedding-001")),
+        ):
+            with self.assertRaises(RuntimeError) as ctx:
+                vectorstore.ensure_index()
+            self.assertIn("Refusing to delete", str(ctx.exception))
+            fake_pc.delete_index.assert_not_called()
+
+    def test_embedding_dimension_override(self):
+        with patch.object(
+            vectorstore,
+            "settings",
+            Settings(embedding_model="gemini-embedding-001", embedding_dimension=1536),
+        ):
+            self.assertEqual(vectorstore.get_embedding_dimension(), 1536)
+
+    def test_deterministic_chunk_ids_are_stable(self):
+        doc_cls = sys.modules["langchain_core.documents"].Document
+        chunks = [doc_cls(page_content="VPN setup steps", metadata={"source": "/tmp/a/handbook.md"})]
+        chunks_same_name = [doc_cls(page_content="VPN setup steps", metadata={"source": "C:\\docs\\handbook.md"})]
+        self.assertEqual(vectorstore.build_chunk_ids(chunks), vectorstore.build_chunk_ids(chunks_same_name))
+
+
+class WorkflowSafetyTests(unittest.TestCase):
+    def test_insufficient_clears_stale_citations(self):
+        state = {
+            "question": "unknown",
+            "citations": [{"title": "Rejected site", "url": "https://example.com", "type": "web"}],
+            "trace": [],
+        }
+        result = workflow.insufficient(state)
+        self.assertEqual(result["source_used"], "insufficient_evidence")
+        self.assertEqual(result["citations"], [])
+
+    def test_search_web_skips_when_tavily_key_missing(self):
+        with patch.object(workflow, "settings", Settings(tavily_api_key="")):
+            result = workflow.search_web({"current_query": "teams outage", "trace": []})
+        self.assertEqual(result["web_results"], "")
+        self.assertEqual(result["citations"], [])
+        self.assertTrue(any("skipped" in t for t in result["trace"]))
+
+    def test_extract_text_handles_string_and_block_list(self):
+        self.assertEqual(workflow._extract_text("hello"), "hello")
+        self.assertEqual(
+            workflow._extract_text([{"type": "text", "text": "line 1"}, "line 2"]),
+            "line 1\nline 2",
+        )
+
+
+class AuditDbTests(unittest.TestCase):
+    def test_init_db_creates_missing_parent_dir_and_writes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = Path(tmp) / "nested" / "dir" / "audit.db"
+            with patch.object(audit, "settings", Settings(audit_db_path=str(db_path))):
+                audit.init_db()
+                audit.write_audit("How to reset password?", "private_kb", ["Router -> KB"])
+            self.assertTrue(db_path.exists())
+
+
+if __name__ == "__main__":
     unittest.main()
