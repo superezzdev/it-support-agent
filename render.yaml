@@ -1,0 +1,51 @@
+services:
+  - type: web
+    name: it-support-agent
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: PORT
+        value: "8080"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: PINECONE_API_KEY
+        sync: false
+      - key: TAVILY_API_KEY
+        sync: false
+      - key: ADMIN_API_KEY
+        generateValue: true
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: EMBEDDING_MODEL
+        value: gemini-embedding-001
+      - key: EMBEDDING_DIMENSION
+        value: "0"
+      - key: PINECONE_INDEX_NAME
+        value: fde-it-support-rag
+      - key: PINECONE_NAMESPACE
+        value: company-it-kb
+      - key: PINECONE_CLOUD
+        value: aws
+      - key: PINECONE_REGION
+        value: us-east-1
+      - key: TOP_K
+        value: "4"
+      - key: MAX_RETRIES
+        value: "1"
+      - key: MAX_UPLOAD_MB
+        value: "10"
+      - key: REQUEST_TIMEOUT_SECONDS
+        value: "30"
+      - key: RATE_LIMIT_PER_MINUTE
+        value: "30"
+      - key: AUDIT_DB_PATH
+        value: /app/data/audit.db
+    # Optional: enable a persistent disk on a paid plan (Starter+) to preserve SQLite audit logs across restarts.
+    # disk:
+    #   name: audit-data
+    #   mountPath: /app/data
+    #   sizeGB: 1

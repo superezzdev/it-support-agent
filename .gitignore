@@ -215,3 +215,12 @@ marimo/_lsp/
 __marimo__/
 
 # Streamlit
+.streamlit/secrets.toml
+
+# Local app state & OS metadata
+.DS_Store
+data/audit.db
+data/audit.db-shm
+data/audit.db-wal
+uploads/
+
